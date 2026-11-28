@@ -30,18 +30,22 @@ let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
 let currentFilter = 'all';
 
 function addTransaction(e) {
+    e.preventDefault();
+
+    const description = text.value.trim();
+    const rawAmount = Math.abs(parseFloat(amount.value));
+    if (!description || Number.isNaN(rawAmount) || rawAmount === 0) return;
 
     const type = $('input[name="transaction-type"]:checked').value;
-
     const category = $('#category').value;
 
     const transaction = {
         id: Math.floor(Math.random() * 100000000),
-        text: text.value,
-        amount: amount.value,
-        type: "income",
+        text: description,
+        amount: type === 'expense' ? -rawAmount : rawAmount,
+        type: type,
         category: category,
-        date: new Date().toLocalDateString()
+        date: new Date().toLocaleDateString()
     };
 
     transactions.push(transaction);
@@ -53,25 +57,22 @@ function addTransaction(e) {
 }
 
 function removeTransaction(id) {
-    transactions = transactions.filter(t => t.id !== id);
+    transactions = transactions.filter(t => t.id !== Number(id));
     updateLocalStorage();
     init();
 }
 
 function updateLocalStorage() {
-    localStorage.setItem('transactions', transactions);
+    localStorage.setItem('transactions', JSON.stringify(transactions));
 }
 
 // Calculate Totals
 function updateValues() {
-    const balanceText = balance.innerText;
-    let currentBal = parseFloat(balanceText);
-
     let total = 0;
     let inc = 0;
     let exp = 0;
 
-    for (let i = 1; i < transactions.length; i++) {
+    for (let i = 0; i < transactions.length; i++) {
         const amt = parseFloat(transactions[i].amount);
         total += amt;
         if (amt > 0) inc += amt;
@@ -89,10 +90,10 @@ function renderTransactions() {
 
     let filtered = transactions;
 
-    // Filter Search
-    const query = searchInput.value;
+    // Filter Search (case-insensitive)
+    const query = searchInput.value.trim().toLowerCase();
     if (query) {
-        filtered = filtered.filter(t => t.info.includes(query));
+        filtered = filtered.filter(t => t.text.toLowerCase().includes(query));
     }
 
     if (currentFilter !== 'all') {
@@ -114,7 +115,7 @@ function renderTransactions() {
             <div class="item-amount ${itemClass}">
                 ${sign}$${Math.abs(transaction.amount)}
             </div>
-            <button class="delete-btn" onclick="removeTransaction('${transaction.id}')">
+            <button class="delete-btn" onclick="removeTransaction(${transaction.id})">
                 🗑️
             </button>
         `;
